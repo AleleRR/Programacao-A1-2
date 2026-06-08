@@ -33,7 +33,16 @@ const store = async (req, res) => {
 const alterar = async (req, res) => {
     const { id } = req.params;
     const { cliente, data_inicio, data_termino, categoria_id } = req.body;
-    await Aluguel.update({ cliente, data_inicio, data_termino, categoria_id }, { where: { id } });
+    const categoria = await Categoria.findByPk(categoria_id);
+    
+    if (!categoria) return res.status(404).json({ error: 'Categoria não encontrada' });
+
+    const inicio = moment(data_inicio);
+    const termino = moment(data_termino);
+    const dias = termino.diff(inicio, 'days') <= 0 ? 1 : termino.diff(inicio, 'days');
+    const total = (dias / 30) * categoria.valor_mensal;
+
+    await Aluguel.update({ cliente, data_inicio, data_termino, categoria_id, valor_total: total.toFixed(2) }, { where: { id } });
     res.json({ mensagem: "Aluguel alterado com sucesso!" });
 };
 
